@@ -30,6 +30,8 @@ This project features a fully playable Tic-Tac-Toe web app where you can play ag
    LLM_BASE_URL=https://api.openai.com/v1
    LLM_API_KEY=your_llm_key
    LLM_MODEL=gpt-4o-mini
+   # Optional: other models visitors may pick in Settings (comma-separated)
+   LLM_ALLOWED_MODELS=
    ```
 
 3. **Start the Development Server:**
