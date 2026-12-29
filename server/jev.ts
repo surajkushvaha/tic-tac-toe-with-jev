@@ -1,28 +1,12 @@
-import { type Seat, CELL_NAMES, otherSeat, cellKind } from './types';
+import { CELL_NAMES, otherSeat, cellKind } from './types';
 import { getTypesafeKey, getTypesafeEndpoint } from './env';
 import { describeTactics } from './tactics';
+import { json as jsonResponse, type MoveRequest } from './guard';
 
-function jsonResponse(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'no-store',
-    },
-  });
-}
-
-export async function handleJevMove(body: Record<string, unknown>): Promise<Response> {
-  const board = body.board as Array<Seat | null>;
-  const seat = body.seat as Seat;
-  const model = (body.model as string) || 'jev-latest';
-  const hints = body.hints !== false;
-  const historyAdvice = body.historyAdvice as string | undefined;
-
-  if (!Array.isArray(board) || board.length !== 9) {
-    return jsonResponse({ error: 'Invalid board state.' }, 400);
-  }
+export async function handleJevMove(body: MoveRequest): Promise<Response> {
+  const { board, seat, historyAdvice } = body;
+  const model = body.model || 'jev-latest';
+  const hints = body.hints;
 
   const key = getTypesafeKey();
   if (!key) {
@@ -83,7 +67,8 @@ export async function handleJevMove(body: Record<string, unknown>): Promise<Resp
       const answer = data?.answers?.move;
       const move = Number(answer?.choice);
       if (!legal.includes(move)) {
-        return jsonResponse({ error: `Jev returned an unusable answer: ${JSON.stringify(answer)?.slice(0, 200)}` }, 502);
+        console.error('[Jev] Unusable answer:', JSON.stringify(answer)?.slice(0, 200));
+        return jsonResponse({ error: 'Jev returned an unusable answer.' }, 502);
       }
       console.log(`[Jev] Played ${CELL_NAMES[move]}${historyAdvice ? ' (with history context)' : ''}`);
       return jsonResponse({ move, probabilities: answer.probabilities, confidence: answer.confidence });
@@ -95,8 +80,9 @@ export async function handleJevMove(body: Record<string, unknown>): Promise<Resp
     }
 
     const text = (await res.text().catch(() => '')).slice(0, 240);
+    console.error(`[Jev] TypeSafe returned ${res.status}: ${text}`);
     return jsonResponse({
-      error: `TypeSafe returned ${res.status}${res.status === 401 ? ' (check TYPESAFE_API_KEY)' : ''}${text ? `: ${text}` : ''}`,
+      error: `TypeSafe returned ${res.status}${res.status === 401 ? ' (check TYPESAFE_API_KEY)' : ''}`,
     }, 502);
   }
 

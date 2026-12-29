@@ -36,3 +36,13 @@ export const CELL_NAMES = ['top left','top centre','top right','middle left','ce
 
 export const other = (mark: Seat): Seat => mark === 'X' ? 'O' : 'X';
 export const pct = (p?: number) => typeof p !== 'number' ? '' : p < 0.01 ? '<1%' : `${Math.round(p * 100)}%`;
+
+export type HistoryInsight = {
+  totalGames: number;
+  winsFromHere: number;
+  lossesFromHere: number;
+  drawsFromHere: number;
+  winningMoves: Array<{ move: number; wins: number; total: number }>;
+  losingMoves: Array<{ move: number; losses: number; total: number }>;
+  advice: string;
+};

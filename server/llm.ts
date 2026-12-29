@@ -1,26 +1,11 @@
-import { type Seat, CELL_NAMES } from './types';
+import { CELL_NAMES } from './types';
 import { getLlmKey, getLlmBase, getLlmModel } from './env';
+import { json as jsonResponse, type MoveRequest } from './guard';
 
-function jsonResponse(body: Record<string, unknown>, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Access-Control-Allow-Origin': '*',
-      'Cache-Control': 'no-store',
-    },
-  });
-}
+export async function handleLlmMove(body: MoveRequest): Promise<Response> {
+  const { board, seat, historyAdvice } = body;
+  const model = body.model || getLlmModel();
 
-export async function handleLlmMove(body: Record<string, unknown>): Promise<Response> {
-  const board = body.board as Array<Seat | null>;
-  const seat = body.seat as Seat;
-  const historyAdvice = body.historyAdvice as string | undefined;
-  const model = (body.model as string) || getLlmModel();
-
-  if (!Array.isArray(board) || board.length !== 9) {
-    return jsonResponse({ error: 'Invalid board state.' }, 400);
-  }
   if (!model) {
     return jsonResponse({ error: 'No LLM model configured. Set LLM_MODEL in .env or pass model in request.' }, 400);
   }
@@ -92,8 +77,9 @@ export async function handleLlmMove(body: Record<string, unknown>): Promise<Resp
         continue;
       }
 
+      console.error(`[LLM] Upstream returned ${res.status}: ${errText}`);
       return jsonResponse({
-        error: `LLM returned ${res.status}${res.status === 401 ? ' (check LLM_API_KEY)' : ''}${errText ? `: ${errText}` : ''}`,
+        error: `LLM returned ${res.status}${res.status === 401 ? ' (check LLM_API_KEY)' : ''}`,
       }, 502);
     }
 
